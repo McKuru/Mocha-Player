@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   Box,
+  CircularProgress,
   IconButton,
   Slider,
   Stack,
@@ -29,6 +30,7 @@ import {
 import { engine, Track } from "../audio/AudioEngine";
 import { folderName, isFavorite, toggleFavorite, useStoreVersion } from "../store";
 import { useCoverUrl } from "../useCover";
+import { isYtmTrackPath } from "../net/ytmusic";
 
 const fmt = (s: number) => {
   if (isNaN(s) || s < 0) return "0:00";
@@ -53,6 +55,7 @@ export default function BottomPlayerBar({
     () =>
       (engine.track?.path ?? "") +
       engine.playing +
+      engine.loading +
       engine.shuffle +
       engine.repeat +
       engine.volume
@@ -79,8 +82,11 @@ export default function BottomPlayerBar({
 
   if (!track) return null;
 
-  const title = track.name.replace(/\.[^.]+$/, "");
-  const folder = track.path.split(/[\\/]/).slice(-2, -1)[0] ?? folderName(track.path);
+  const isYtm = isYtmTrackPath(track.path);
+  const title = isYtm ? track.name : track.name.replace(/\.[^.]+$/, "");
+  const folder = isYtm
+    ? track.artist || "YouTube Music"
+    : track.path.split(/[\\/]/).slice(-2, -1)[0] ?? folderName(track.path);
   const duration = engine.duration || 1;
   const currentTime = drag ?? time;
   const liked = isFavorite(track.path);
@@ -228,7 +234,13 @@ export default function BottomPlayerBar({
               boxShadow: 2,
             }}
           >
-            {engine.playing ? <Pause fontSize="medium" /> : <PlayArrow fontSize="medium" />}
+            {engine.loading ? (
+              <CircularProgress size={18} color="inherit" />
+            ) : engine.playing ? (
+              <Pause fontSize="medium" />
+            ) : (
+              <PlayArrow fontSize="medium" />
+            )}
           </IconButton>
 
           <Tooltip title="Sonraki parça (Sağ Ok)">

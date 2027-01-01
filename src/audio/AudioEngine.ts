@@ -1,7 +1,14 @@
 import { readFile } from "@tauri-apps/plugin-fs";
+import { isYtmTrackPath, ytmFetchAudio, ytmVideoIdFromPath } from "../net/ytmusic";
 
 export type RepeatMode = "off" | "all" | "one";
-export interface Track { path: string; name: string }
+export interface Track {
+  path: string;
+  name: string;
+  artist?: string;
+  coverUrl?: string;
+  source?: "local" | "ytm";
+}
 
 export const EQ_FREQS = [60, 250, 1000, 4000, 12000];
 const EQ_TYPES: BiquadFilterType[] = ["lowshelf", "peaking", "peaking", "peaking", "highshelf"];
@@ -59,6 +66,8 @@ export class AudioEngine {
   /** Total cross-fade setting X in seconds. Each side fades for X/2. Default 0. */
   crossfade = 0;
   playing = false;
+  loading = false;
+  lastError = "";
 
   volume: number = (() => {
     try {
@@ -162,13 +171,17 @@ export class AudioEngine {
   private load(track: Track, expectedGen?: number): Promise<AudioBuffer> {
     let p = this.cache.get(track.path);
     if (!p) {
-      p = readFile(track.path).then(bytes => {
+      const fetchBytes: Promise<ArrayBuffer> = isYtmTrackPath(track.path)
+        ? ytmFetchAudio(ytmVideoIdFromPath(track.path))
+        : readFile(track.path).then(bytes => bytes.buffer as ArrayBuffer);
+
+      p = fetchBytes.then(buf => {
         // Kullanıcı bu sırada başka bir şarkıya geçtiyse boşuna decode edip CPU'yu yorma
         if (expectedGen !== undefined && expectedGen !== this.gen) {
           this.cache.delete(track.path);
           throw new Error("stale");
         }
-        return this.ctx.decodeAudioData(bytes.buffer as ArrayBuffer);
+        return this.ctx.decodeAudioData(buf);
       });
       this.cache.set(track.path, p);
       p.catch(() => this.cache.delete(track.path));
@@ -336,18 +349,30 @@ export class AudioEngine {
 
     // Pozisyonu ve şarkı bilgisini anında güncelle (art arda geçişlerde takılmayı önler)
     this.pos = pos;
+    this.lastError = "";
     if (!isSeek) {
       this.pendingTrack = track;
+      this.loading = true;
       this.emit();
     }
 
     let buffer: AudioBuffer;
     try {
       buffer = await this.load(track, myGen);
-    } catch {
+    } catch (err) {
+      if (myGen === this.gen) {
+        this.loading = false;
+        this.pendingTrack = null;
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg !== "stale") {
+          this.lastError = msg;
+        }
+        this.emit();
+      }
       return;
     }
     if (myGen !== this.gen) return;
+    this.loading = false;
 
     const wasPlaying = Boolean(this.cur && this.playing && this.ctx.state === "running");
     // Yalnızca İLK manuel şarkı geçişinde cross-fade uygula; 2. ve sonraki hızlı geçişlerde uygulama

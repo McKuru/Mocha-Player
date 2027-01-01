@@ -6,6 +6,8 @@ use tauri::ipc::Channel;
 use tauri::AppHandle;
 use tauri_plugin_fs::FsExt;
 
+mod ytmusic;
+
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
@@ -39,7 +41,7 @@ fn create_playlist_folder(
 }
 
 /// Satır satır okur; UTF-8 olmayan baytlar bozulmadan (lossy) çevrilir, böylece boru asla tıkanmaz.
-fn pump_lines<R: Read>(reader: R, on_line: &Channel<String>) {
+pub(crate) fn pump_lines<R: Read>(reader: R, on_line: &Channel<String>) {
     let mut r = BufReader::new(reader);
     let mut buf = Vec::new();
     loop {
@@ -338,7 +340,16 @@ pub fn run() {
             create_playlist_folder,
             toggle_fullscreen,
             set_window_theme,
-            log_frontend
+            log_frontend,
+            ytmusic::ytm_search,
+            ytmusic::ytm_open_login,
+            ytmusic::ytm_capture_login,
+            ytmusic::ytm_account_status,
+            ytmusic::ytm_logout,
+            ytmusic::ytm_get_library,
+            ytmusic::ytm_get_playlist_tracks,
+            ytmusic::ytm_fetch_audio,
+            ytmusic::ytm_sync_playlist
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

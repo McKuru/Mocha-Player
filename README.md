@@ -17,6 +17,9 @@
   - Çalan şarkının sözlerini otomatik bulur; zaman senkronlu (`.lrc`) sözlerde aktif satırı vurgular ve tıklanan satıra anında sarar.
 - **🖼️ Çoklu Kaynaklı Görsel Kapak Seçici:**
   - Şarkı ve playlist kapaklarını **iTunes**, **Deezer** ve **YouTube** üzerinden aynı anda arayarak görsel bir pencereden seçmenize veya tek tıkla alternatif kapak denemenize olanak tanır.
+- **🌐 YouTube Music Entegrasyonu (Arama, Hesap Bağlama & Akıllı Eşitleme):**
+  - Uygulama içinden doğrudan YouTube Music şarkı, albüm ve çalma listelerini arayabilir, tarayıcıya gitmeden **Equal-Power Crossfade + Ekolayzır** ile anında dinleyebilirsiniz.
+  - Opsiyonel olarak Google hesabınızı yerel WebView üzerinden güvenle bağlayıp kendi YouTube Music playlistlerinizi ve Beğenilen Müziklerinizi görebilir, **"Yerele İndir / Eşitle (Sync)"** özelliğiyle yalnızca yeni eklenen eksik şarkıları yerel klasörünüze `.mp3` olarak indirebilirsiniz.
 - **📥 Entegre `yt-dlp` Müzik İndirici:**
   - YouTube şarkı ve çalma listesi bağlantılarını doğrudan en yüksek kaliteli `.mp3` ses dosyası olarak indirir (video indirmez).
   - Playlist indirirken yeni playlist ismini, tekli şarkı indirirken ise hangi playliste ekleneceğini (veya yeni boş klasör oluşturulacağını) sorar.

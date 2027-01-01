@@ -37,6 +37,7 @@ import { useCoverUrl } from "../useCover";
 import AudioVisualizer from "./AudioVisualizer";
 import { fetchLyrics, LyricsData } from "../net/lyrics";
 import { cleanQuery } from "../net/coverFetch";
+import { isYtmTrackPath } from "../net/ytmusic";
 import CoverPickerDialog, { CoverPickerTarget } from "./CoverPickerDialog";
 
 const fmt = (s: number) => {
@@ -52,6 +53,7 @@ function useEngine() {
     () =>
       (engine.track?.path ?? "") +
       String(engine.playing) +
+      String(engine.loading) +
       engine.shuffle +
       engine.repeat +
       engine.volume
@@ -120,8 +122,15 @@ export default function PlayerView({
     }
   }, [time, showLyrics, lyricsData]);
 
-  const title = e.track?.name.replace(/\.[^.]+$/, "") ?? "Çalan şarkı yok";
-  const folder = path ? path.split(/[\\/]/).slice(-2, -1)[0] ?? folderName(path) : "—";
+  const isYtm = isYtmTrackPath(path);
+  const title = isYtm
+    ? e.track?.name ?? "Çalan şarkı yok"
+    : e.track?.name.replace(/\.[^.]+$/, "") ?? "Çalan şarkı yok";
+  const folder = isYtm
+    ? e.track?.artist || "YouTube Music"
+    : path
+    ? path.split(/[\\/]/).slice(-2, -1)[0] ?? folderName(path)
+    : "—";
   const shown = drag ?? time;
   const duration = e.duration || 0;
   const Rep = e.repeat === "one" ? RepeatOne : Repeat;

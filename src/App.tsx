@@ -9,6 +9,7 @@ import PlayerView from "./components/PlayerView";
 import Library from "./components/Library";
 import PlaylistView from "./components/PlaylistView";
 import YtDlpView from "./components/YtDlpView";
+import YouTubeMusicView from "./components/YouTubeMusicView";
 import SettingsDialog from "./components/SettingsDialog";
 import BottomPlayerBar from "./components/BottomPlayerBar";
 import EqualizerDialog from "./components/EqualizerDialog";
@@ -24,10 +25,11 @@ import {
 } from "./store";
 import { buildTheme } from "./theme";
 import { stem } from "./fs/library";
+import { isYtmTrackPath } from "./net/ytmusic";
 
 engine.setCrossfade(Number(localStorage.getItem("xfade") ?? 0)); // varsayılan 0
 
-type TabId = "library" | "player" | "ytdlp";
+type TabId = "library" | "player" | "ytmusic" | "ytdlp";
 
 export default function App() {
   const ver = useStoreVersion("theme", "settings");
@@ -88,8 +90,12 @@ export default function App() {
     );
   };
 
-  // Sol alttaki şarkıya tıklayınca playlistine git
+  // Sol alttaki şarkıya tıklayınca playlistine (veya çevrimiçi YT Music sekmesine) git
   const handleOpenPlaylistForTrack = (track: Track) => {
+    if (isYtmTrackPath(track.path)) {
+      setTab("ytmusic");
+      return;
+    }
     setOpenPl(resolvePlaylistForTrack(track));
     setTab("library");
   };
@@ -113,14 +119,15 @@ export default function App() {
   //    Ana Kütüphane'deyken bir şarkı çalıyorsa ve Kütüphane'ye basılırsa o şarkının playlistine gider.
   // 2) Playlist açıkken Oynatıcı'ya basınca oynatıcıya geçer; Oynatıcı açıkken Oynatıcı butonuna bir daha basınca playliste geri atar.
   const handleLibraryTabClick = () => {
+    const isLocalPlaying = Boolean(engine.track && !isYtmTrackPath(engine.track.path));
     if (tab === "library") {
       if (openPl) {
         setOpenPl(null);
-      } else if (engine.track) {
+      } else if (isLocalPlaying && engine.track) {
         setOpenPl(resolvePlaylistForTrack(engine.track));
       }
     } else if (tab === "player") {
-      if (engine.track) {
+      if (isLocalPlaying && engine.track) {
         setOpenPl(resolvePlaylistForTrack(engine.track));
       }
       setTab("library");
@@ -198,8 +205,11 @@ export default function App() {
       if (!("mediaSession" in navigator)) return;
       const track = engine.track;
       if (track && typeof MediaMetadata !== "undefined") {
-        const title = stem(track.name);
-        const folder = track.path.split(/[\\/]/).slice(-2, -1)[0] ?? "Mocha Player";
+        const isYtm = isYtmTrackPath(track.path);
+        const title = isYtm ? track.name : stem(track.name);
+        const folder = isYtm
+          ? track.artist || "YouTube Music"
+          : track.path.split(/[\\/]/).slice(-2, -1)[0] ?? "Mocha Player";
 
         navigator.mediaSession.metadata = new MediaMetadata({
           title,
@@ -240,6 +250,11 @@ export default function App() {
               onClick={handlePlayerTabClick}
             />
             <Tab
+              value="ytmusic"
+              label="YouTube Music"
+              onClick={() => setTab("ytmusic")}
+            />
+            <Tab
               value="ytdlp"
               label="yt-dlp"
               onClick={() => setTab("ytdlp")}
@@ -269,6 +284,9 @@ export default function App() {
               onOpenEq={() => setEqOpen(true)}
               onOpenQueue={() => setQueueOpen(true)}
             />
+          </Box>
+          <Box sx={show("ytmusic")}>
+            <YouTubeMusicView onGoToYtdlp={() => setTab("ytdlp")} />
           </Box>
           <Box sx={show("ytdlp")}>
             <YtDlpView onOpenSettings={() => setSettings(true)} />
